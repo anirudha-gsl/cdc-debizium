@@ -1,0 +1,41 @@
+# Redis + Debezium only — MySQL runs elsewhere (e.g. BT tenant DB on host or VPN).
+# Usage:
+#   cp debezium/config/application-external.example.properties debezium/config/application.properties
+#   # Edit application.properties: host, credentials, database.include.list, table.include.list, topic.prefix, server.id
+#   docker compose -f docker-compose.external.yml up -d
+#   docker compose -f docker-compose.external.yml logs -f debezium
+
+services:
+  redis:
+    image: redis:7-alpine
+    hostname: redis
+    ports:
+      - "${REDIS_HOST_PORT:-16379}:6379"
+    volumes:
+      - redis-data-external:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  debezium:
+    image: quay.io/debezium/server:3.0.8.Final
+    hostname: debezium
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "${DEBEZIUM_HTTP_PORT:-18080}:8080"
+    volumes:
+      - ./debezium/config:/debezium/config:ro
+      - debezium-data-external:/debezium/data
+    environment:
+      QUARKUS_LOG_LEVEL: INFO
+    # Reach MySQL on the Docker host (e.g. BT MySQL bound to 127.0.0.1:3306)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  redis-data-external:
+  debezium-data-external:

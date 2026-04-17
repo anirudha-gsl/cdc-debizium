@@ -1,0 +1,67 @@
+# Local demo: MySQL 8 (binlog) -> Debezium Server -> Redis Streams
+# Usage: docker compose up -d
+#        See README.md for watching streams and generating changes.
+
+services:
+  mysql:
+    image: mysql:8.0
+    hostname: mysql
+    ports:
+      # Default 13306: host 3306 is often already used by a local MySQL
+      - "${MYSQL_HOST_PORT:-13306}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: demo_root
+      MYSQL_DATABASE: demo
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: appsecret
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --binlog-row-image=FULL
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pdemo_root"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 25s
+
+  redis:
+    image: redis:7-alpine
+    hostname: redis
+    ports:
+      # Default 16379: host 6379 is often already used by a local Redis
+      - "${REDIS_HOST_PORT:-16379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  debezium:
+    image: quay.io/debezium/server:3.0.8.Final
+    hostname: debezium
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      # Default 18080: host 8080 is often used by other apps
+      - "${DEBEZIUM_HTTP_PORT:-18080}:8080"
+    volumes:
+      - ./debezium/config:/debezium/config:ro
+      - debezium-data:/debezium/data
+    environment:
+      # Quarkus: allow overriding if needed
+      QUARKUS_LOG_LEVEL: INFO
+
+volumes:
+  mysql-data:
+  redis-data:
+  debezium-data:

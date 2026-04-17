@@ -1,0 +1,7 @@
+# Local Docker volumes / state (if bind-mounted)
+mysql-data/
+redis-data/
+debezium-data/
+
+# Generated from application-external.example.properties — may contain secrets
+debezium/config/application.properties
