@@ -13,12 +13,11 @@ Use this when you maintain a copy under another tree (for example `bt-app/cdc-re
    cd cdc-debizium
    ```
 
-2. **Copy** the latest demo files from `bt-app` into the clone (omit the nested `.git` folder if one exists; do **not** copy `debezium/config/application.properties` — it is gitignored and may contain secrets):
+2. **Copy** the latest demo files from `bt-app` into the clone (omit the nested `.git` folder if one exists). This repository includes a checked-in `debezium/config/application.properties` (placeholder DB password). If your local copy has **real** secrets, either avoid committing after sync or use `--exclude='debezium/config/application.properties'` when rsyncing.
 
    ```bash
    rsync -avc \
      --exclude='.git/' \
-     --exclude='debezium/config/application.properties' \
      /path/to/bt-app/cdc-redis-demo/ \
      ./ 
    ```
@@ -140,9 +139,9 @@ To run **this CDC stack** against that server (Debezium reads **binlog**):
 2. **Use the “external MySQL” compose file** (only **Redis + Debezium**, no bundled MySQL):
 
    ```bash
-   cp debezium/config/application-external.example.properties debezium/config/application.properties
-   # Edit: hostname, port, user, password, database.include.list, table.include.list,
-   #       topic.prefix (e.g. bt_company_acme), database.server.id
+   # Edit debezium/config/application.properties (already in repo), or copy from application-external.example.properties
+   # Set: hostname, port, user, password, database.include.list, table.include.list,
+   #      topic.prefix (e.g. bt_company_acme), database.server.id
    docker compose -f docker-compose.external.yml up -d
    docker compose -f docker-compose.external.yml logs -f debezium
    ```
@@ -154,9 +153,9 @@ To run **this CDC stack** against that server (Debezium reads **binlog**):
 
 4. **Redis stream names** become `<topic.prefix>.<database>.<table>` — match `topic.prefix` in config when you `XREVRANGE` / debug.
 
-5. **Do not commit** real passwords; keep a local `application.properties` out of git or use secrets in your own deployment pattern.
+5. **Secrets:** the repo includes a starter `debezium/config/application.properties` with a **placeholder** password. Set a real `debezium.source.database.password` before connecting to MySQL, and **never push** production credentials to a public remote (use a private fork, env-based config, or local-only overrides).
 
-To go back to the **bundled tutorial** MySQL, restore `debezium/config/application.properties` from git and use `docker compose up -d` (default `docker-compose.yml`).
+To go back to the **bundled tutorial** MySQL, reset `debezium/config/application.properties` to the committed defaults and use `docker compose up -d` (default `docker-compose.yml`).
 
 ### `Access denied for user 'CHANGE_ME…'` or `'debezium_cdc'`
 
