@@ -2,6 +2,38 @@
 
 Self-contained Docker stack (separate from BT app code) to learn **change data capture** with **Redis Streams** as the sink.
 
+### Repo workflow (clone first, then sync from `bt-app`)
+
+Use this when you maintain a copy under another tree (for example `bt-app/cdc-redis-demo`) and want to publish to GitHub.
+
+1. **Clone** this repository (SSH or HTTPS):
+
+   ```bash
+   git clone git@github.com:anirudha-gsl/cdc-debizium.git
+   cd cdc-debizium
+   ```
+
+2. **Copy** the latest demo files from `bt-app` into the clone (omit the nested `.git` folder if one exists; do **not** copy `debezium/config/application.properties` — it is gitignored and may contain secrets):
+
+   ```bash
+   rsync -avc \
+     --exclude='.git/' \
+     --exclude='debezium/config/application.properties' \
+     /path/to/bt-app/cdc-redis-demo/ \
+     ./ 
+   ```
+
+3. **Commit and push**:
+
+   ```bash
+   git status
+   git add -A
+   git commit -m "Sync CDC demo from bt-app"
+   git push origin main
+   ```
+
+After the first push, work **in the clone** for Git operations, or repeat the `rsync` + `commit` + `push` steps whenever you change files under `bt-app`.
+
 ## What runs
 
 | Service   | Host port (default) | Role |
